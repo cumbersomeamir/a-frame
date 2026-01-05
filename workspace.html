@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Advanced VR Workspace</title>
+  <script src="https://cdn.jsdelivr.net/npm/aframe@1.5.0/dist/aframe-master.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/aframe-extras@6.1.1/dist/aframe-extras.min.js"></script>
+  <script type="module" src="/src/components/screenshot-component.js"></script>
+  <style>
+    body { margin: 0; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 60px;
+      background: linear-gradient(to bottom, rgba(0,0,0,0.9), rgba(0,0,0,0.7));
+      z-index: 10000;
+      display: flex;
+      align-items: center;
+      padding: 0 20px;
+      backdrop-filter: blur(10px);
+    }
+    #hud .toolbar {
+      display: flex;
+      gap: 10px;
+      flex: 1;
+    }
+    #hud button {
+      padding: 8px 16px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.3);
+      color: white;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: all 0.2s;
+    }
+    #hud button:hover {
+      background: rgba(255,255,255,0.2);
+      border-color: rgba(255,255,255,0.5);
+    }
+    #hud button.active {
+      background: rgba(74, 144, 226, 0.8);
+      border-color: #4a90e2;
+    }
+    #hud .info {
+      color: white;
+      font-size: 12px;
+      margin-left: 20px;
+    }
+    #file-input {
+      display: none;
+    }
+    .panel {
+      position: fixed;
+      background: rgba(20, 20, 30, 0.95);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 8px;
+      padding: 15px;
+      color: white;
+      z-index: 9999;
+      backdrop-filter: blur(10px);
+      min-width: 300px;
+      max-height: 80vh;
+      overflow-y: auto;
+    }
+    .panel h3 {
+      margin-top: 0;
+      color: #4a90e2;
+      font-size: 18px;
+    }
+    .panel input, .panel select {
+      width: 100%;
+      padding: 8px;
+      margin: 8px 0;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 4px;
+      color: white;
+    }
+    .panel label {
+      display: block;
+      margin-top: 10px;
+      font-size: 14px;
+    }
+    #model-panel { top: 70px; right: 20px; }
+    #data-panel { top: 70px; right: 20px; display: none; }
+    #annotations-panel { top: 70px; left: 20px; display: none; }
+  </style>
+</head>
+<body>
+  <!-- HUD Toolbar -->
+  <div id="hud">
+    <div class="toolbar">
+      <button id="model-tool-btn" class="active">3D Models</button>
+      <button id="data-tool-btn">Data Dashboard</button>
+      <button id="annotations-tool-btn">Annotations</button>
+      <button id="import-btn">Import File</button>
+      <button id="export-btn">Export Scene</button>
+      <button id="screenshot-btn">Screenshot</button>
+      <button id="reset-btn">Reset</button>
+    </div>
+    <div class="info">
+      <span id="tool-indicator">3D Model Viewer</span> | 
+      <span id="fps-counter">60 FPS</span>
+    </div>
+  </div>
+
+  <input type="file" id="file-input" accept=".gltf,.glb,.json,.csv">
+
+  <!-- Model Viewer Panel -->
+  <div id="model-panel" class="panel">
+    <h3>3D Model Viewer</h3>
+    <label>Model URL:</label>
+    <input type="text" id="model-url" placeholder="https://example.com/model.glb" value="">
+    <button id="load-model-btn" style="width: 100%; margin-top: 10px;">Load Model</button>
+    <hr style="border-color: rgba(255,255,255,0.2); margin: 15px 0;">
+    <label>Transform Controls</label>
+    <label>Position X: <input type="range" id="pos-x" min="-10" max="10" step="0.1" value="0"></label>
+    <label>Position Y: <input type="range" id="pos-y" min="-10" max="10" step="0.1" value="0"></label>
+    <label>Position Z: <input type="range" id="pos-z" min="-10" max="10" step="0.1" value="0"></label>
+    <label>Rotation X: <input type="range" id="rot-x" min="0" max="360" step="1" value="0"></label>
+    <label>Rotation Y: <input type="range" id="rot-y" min="0" max="360" step="1" value="0"></label>
+    <label>Rotation Z: <input type="range" id="rot-z" min="0" max="360" step="1" value="0"></label>
+    <label>Scale: <input type="range" id="scale" min="0.1" max="5" step="0.1" value="1"></label>
+    <button id="reset-transform-btn" style="width: 100%; margin-top: 10px;">Reset Transform</button>
+    <button id="export-model-btn" style="width: 100%; margin-top: 10px;">Export Model JSON</button>
+  </div>
+
+  <!-- Data Dashboard Panel -->
+  <div id="data-panel" class="panel">
+    <h3>Data Dashboard</h3>
+    <label>Data Source:</label>
+    <select id="data-source">
+      <option value="local">Local JSON</option>
+      <option value="api">API Endpoint</option>
+      <option value="csv">CSV File</option>
+    </select>
+    <input type="text" id="data-url" placeholder="URL or path" style="display: none;">
+    <label>Chart Type:</label>
+    <select id="chart-type">
+      <option value="bar">3D Bar Chart</option>
+      <option value="scatter">Scatter Plot</option>
+      <option value="surface">Surface Plot</option>
+      <option value="network">Network Graph</option>
+    </select>
+    <label>Update Interval (ms):</label>
+    <input type="number" id="update-interval" value="1000" min="100">
+    <button id="refresh-data-btn" style="width: 100%; margin-top: 10px;">Refresh Data</button>
+    <button id="auto-refresh-btn" style="width: 100%; margin-top: 10px;">Toggle Auto-Refresh</button>
+    <hr style="border-color: rgba(255,255,255,0.2); margin: 15px 0;">
+    <div id="data-stats">
+      <p><strong>Data Points:</strong> <span id="data-count">0</span></p>
+      <p><strong>Last Update:</strong> <span id="last-update">Never</span></p>
+    </div>
+  </div>
+
+  <!-- Annotations Panel -->
+  <div id="annotations-panel" class="panel">
+    <h3>Annotations</h3>
+    <label>Annotation Type:</label>
+    <select id="annotation-type">
+      <option value="text">Text Note</option>
+      <option value="arrow">Arrow</option>
+      <option value="highlight">Highlight</option>
+      <option value="measure">Measurement</option>
+    </select>
+    <label>Text:</label>
+    <input type="text" id="annotation-text" placeholder="Enter annotation text">
+    <label>Color:</label>
+    <input type="color" id="annotation-color" value="#ffff00">
+    <button id="add-annotation-btn" style="width: 100%; margin-top: 10px;">Add Annotation</button>
+    <hr style="border-color: rgba(255,255,255,0.2); margin: 15px 0;">
+    <h4>Existing Annotations</h4>
+    <div id="annotations-list"></div>
+  </div>
+
+  <a href="index.html" style="position: fixed; bottom: 20px; left: 20px; padding: 10px 20px; background: rgba(0,0,0,0.7); color: white; text-decoration: none; border-radius: 5px; z-index: 10001;">← Back to Hub</a>
+
+  <a-scene 
+    vr-mode-ui="enabled: true"
+    renderer="colorManagement: true; physicallyCorrectLights: true; antialias: true"
+    background="color: #0a0a15"
+    stats
+    screenshot
+  >
+    <!-- Lighting -->
+    <a-light type="ambient" color="#404040" intensity="0.6"></a-light>
+    <a-light type="directional" position="5 10 5" intensity="0.8" cast-shadow="true"></a-light>
+    <a-light type="point" position="-5 5 -5" intensity="0.4" color="#4a90e2"></a-light>
+    <a-light type="point" position="5 5 -5" intensity="0.4" color="#e74c3c"></a-light>
+
+    <!-- Camera -->
+    <a-camera 
+      id="camera"
+      position="0 1.6 5"
+      wasd-controls="enabled: true"
+      look-controls="enabled: true"
+      raycaster="objects: .clickable, .interactive"
+    >
+      <a-cursor 
+        raycaster="objects: .clickable, .interactive"
+        geometry="primitive: ring; radiusInner: 0.01; radiusOuter: 0.02"
+        material="color: #4a90e2; shader: flat"
+      ></a-cursor>
+    </a-camera>
+
+    <!-- Ground Grid -->
+    <a-grid 
+      position="0 0 0"
+      width="20"
+      height="20"
+      color="#333344"
+      opacity="0.3"
+    ></a-grid>
+
+    <!-- Model Container -->
+    <a-entity id="model-container"></a-entity>
+
+    <!-- Data Visualization Container -->
+    <a-entity id="data-container" visible="false"></a-entity>
+
+    <!-- Annotations Container -->
+    <a-entity id="annotations-container"></a-entity>
+
+    <!-- Center Marker -->
+    <a-ring 
+      position="0 0.01 0"
+      radius-inner="0.4"
+      radius-outer="0.5"
+      color="#4a90e2"
+      opacity="0.5"
+      rotation="-90 0 0"
+    ></a-ring>
+  </a-scene>
+
+  <script type="module" src="/src/workspace.js"></script>
+</body>
+</html>
+

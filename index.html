@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VR Lab - Hub</title>
+  <script src="https://cdn.jsdelivr.net/npm/aframe@1.5.0/dist/aframe-master.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/aframe-extras@6.1.1/dist/aframe-extras.min.js"></script>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+    }
+    #info {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      color: white;
+      background: rgba(0,0,0,0.7);
+      padding: 15px;
+      border-radius: 8px;
+      z-index: 1000;
+      max-width: 300px;
+    }
+  </style>
+</head>
+<body>
+  <div id="info">
+    <h2>VR Lab Hub</h2>
+    <p>Click on a scene tile to enter. Use mouse to look around, WASD to move.</p>
+    <p>Press <strong>ESC</strong> to exit VR mode.</p>
+  </div>
+
+  <a-scene 
+    vr-mode-ui="enabled: true"
+    renderer="colorManagement: true; physicallyCorrectLights: true"
+    background="color: #1a1a2e"
+    physics="debug: false; gravity: -9.8;"
+    stats
+  >
+    <!-- Lighting -->
+    <a-light type="ambient" color="#404040" intensity="0.4"></a-light>
+    <a-light type="directional" position="5 10 5" intensity="0.8" cast-shadow="true"></a-light>
+    <a-light type="point" position="-5 5 -5" intensity="0.5" color="#4a90e2"></a-light>
+
+    <!-- Camera -->
+    <a-camera 
+      id="camera"
+      position="0 1.6 5"
+      wasd-controls="enabled: true"
+      look-controls="enabled: true"
+    >
+      <a-cursor 
+        id="cursor"
+        raycaster="objects: .clickable"
+        geometry="primitive: ring; radiusInner: 0.01; radiusOuter: 0.02"
+        material="color: #4a90e2; shader: flat"
+        animation__click="property: scale; startEvents: click; from: 0.8 0.8 0.8; to: 1.2 1.2 1.2; dur: 150"
+        animation__fusing="property: scale; startEvents: fusing; from: 1 1 1; to: 0.8 0.8 0.8; dur: 1500"
+        animation__mouseleave="property: material.color; startEvents: mouseleave; from: #4a90e2; to: #4a90e2; dur: 300"
+      ></a-cursor>
+    </a-camera>
+
+    <!-- Ground -->
+    <a-plane 
+      position="0 0 0" 
+      rotation="-90 0 0" 
+      width="50" 
+      height="50" 
+      color="#2a2a3e"
+      shadow="receive: true"
+    ></a-plane>
+
+    <!-- Scene Tiles -->
+    <a-entity id="scene-tiles">
+      <!-- Physics Playground -->
+      <a-box 
+        class="clickable scene-tile"
+        position="-4 1.5 0"
+        width="2"
+        height="2"
+        depth="0.2"
+        color="#e74c3c"
+        data-scene="physics.html"
+        shadow="cast: true; receive: true"
+        animation__hover="property: position; startEvents: mouseenter; to: -4 1.7 0; dur: 300; easing: easeOutQuad"
+        animation__hoverout="property: position; startEvents: mouseleave; to: -4 1.5 0; dur: 300; easing: easeOutQuad"
+      >
+        <a-text 
+          value="Physics Playground" 
+          position="0 0 0.15" 
+          align="center" 
+          color="#fff"
+          scale="0.5 0.5 0.5"
+        ></a-text>
+        <a-text 
+          value="Grab & Throw Objects" 
+          position="0 -0.3 0.15" 
+          align="center" 
+          color="#fff"
+          scale="0.3 0.3 0.3"
+        ></a-text>
+      </a-box>
+
+      <!-- Portal Gallery -->
+      <a-box 
+        class="clickable scene-tile"
+        position="-1.5 1.5 0"
+        width="2"
+        height="2"
+        depth="0.2"
+        color="#9b59b6"
+        data-scene="portal.html"
+        shadow="cast: true; receive: true"
+        animation__hover="property: position; startEvents: mouseenter; to: -1.5 1.7 0; dur: 300; easing: easeOutQuad"
+        animation__hoverout="property: position; startEvents: mouseleave; to: -1.5 1.5 0; dur: 300; easing: easeOutQuad"
+      >
+        <a-text 
+          value="Portal Gallery" 
+          position="0 0 0.15" 
+          align="center" 
+          color="#fff"
+          scale="0.5 0.5 0.5"
+        ></a-text>
+        <a-text 
+          value="Walk Through Portals" 
+          position="0 -0.3 0.15" 
+          align="center" 
+          color="#fff"
+          scale="0.3 0.3 0.3"
+        ></a-text>
+      </a-box>
+
+      <!-- Data Sculpture -->
+      <a-box 
+        class="clickable scene-tile"
+        position="1.5 1.5 0"
+        width="2"
+        height="2"
+        depth="0.2"
+        color="#3498db"
+        data-scene="data.html"
+        shadow="cast: true; receive: true"
+        animation__hover="property: position; startEvents: mouseenter; to: 1.5 1.7 0; dur: 300; easing: easeOutQuad"
+        animation__hoverout="property: position; startEvents: mouseleave; to: 1.5 1.5 0; dur: 300; easing: easeOutQuad"
+      >
+        <a-text 
+          value="Data Sculpture" 
+          position="0 0 0.15" 
+          align="center" 
+          color="#fff"
+          scale="0.5 0.5 0.5"
+        ></a-text>
+        <a-text 
+          value="3D Data Visualization" 
+          position="0 -0.3 0.15" 
+          align="center" 
+          color="#fff"
+          scale="0.3 0.3 0.3"
+        ></a-text>
+      </a-box>
+
+      <!-- VR Whiteboard -->
+      <a-box 
+        class="clickable scene-tile"
+        position="4 1.5 0"
+        width="2"
+        height="2"
+        depth="0.2"
+        color="#2ecc71"
+        data-scene="whiteboard.html"
+        shadow="cast: true; receive: true"
+        animation__hover="property: position; startEvents: mouseenter; to: 4 1.7 0; dur: 300; easing: easeOutQuad"
+        animation__hoverout="property: position; startEvents: mouseleave; to: 4 1.5 0; dur: 300; easing: easeOutQuad"
+      >
+        <a-text 
+          value="VR Whiteboard" 
+          position="0 0 0.15" 
+          align="center" 
+          color="#fff"
+          scale="0.5 0.5 0.5"
+        ></a-text>
+        <a-text 
+          value="Draw in 3D Space" 
+          position="0 -0.3 0.15" 
+          align="center" 
+          color="#fff"
+          scale="0.3 0.3 0.3"
+        ></a-text>
+      </a-box>
+
+      <!-- Training Simulator -->
+      <a-box 
+        class="clickable scene-tile"
+        position="-2.25 1.5 -3"
+        width="2"
+        height="2"
+        depth="0.2"
+        color="#f39c12"
+        data-scene="training.html"
+        shadow="cast: true; receive: true"
+        animation__hover="property: position; startEvents: mouseenter; to: -2.25 1.7 -3; dur: 300; easing: easeOutQuad"
+        animation__hoverout="property: position; startEvents: mouseleave; to: -2.25 1.5 -3; dur: 300; easing: easeOutQuad"
+      >
+        <a-text 
+          value="Training Sim" 
+          position="0 0 0.15" 
+          align="center" 
+          color="#fff"
+          scale="0.5 0.5 0.5"
+        ></a-text>
+        <a-text 
+          value="Timed Challenges" 
+          position="0 -0.3 0.15" 
+          align="center" 
+          color="#fff"
+          scale="0.3 0.3 0.3"
+        ></a-text>
+      </a-box>
+
+      <!-- Advanced Workspace -->
+      <a-box 
+        class="clickable scene-tile"
+        position="2.25 1.5 -3"
+        width="2"
+        height="2"
+        depth="0.2"
+        color="#1abc9c"
+        data-scene="workspace.html"
+        shadow="cast: true; receive: true"
+        animation__hover="property: position; startEvents: mouseenter; to: 2.25 1.7 -3; dur: 300; easing: easeOutQuad"
+        animation__hoverout="property: position; startEvents: mouseleave; to: 2.25 1.5 -3; dur: 300; easing: easeOutQuad"
+      >
+        <a-text 
+          value="Workspace" 
+          position="0 0 0.15" 
+          align="center" 
+          color="#fff"
+          scale="0.5 0.5 0.5"
+        ></a-text>
+        <a-text 
+          value="Advanced Tools" 
+          position="0 -0.3 0.15" 
+          align="center" 
+          color="#fff"
+          scale="0.3 0.3 0.3"
+        ></a-text>
+      </a-box>
+    </a-entity>
+
+    <!-- Decorative elements -->
+    <a-sphere position="-6 2 -6" radius="0.5" color="#4a90e2" animation="property: rotation; to: 0 360 0; loop: true; dur: 10000"></a-sphere>
+    <a-sphere position="6 2 -6" radius="0.5" color="#e74c3c" animation="property: rotation; to: 0 -360 0; loop: true; dur: 10000"></a-sphere>
+  </a-scene>
+
+  <script type="module" src="/src/hub.js"></script>
+</body>
+</html>
+

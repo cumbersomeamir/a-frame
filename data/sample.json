@@ -1,0 +1,12 @@
+[
+  { "month": "Jan", "value": 120, "quarter": "q1", "category": "Sales" },
+  { "month": "Feb", "value": 150, "quarter": "q1", "category": "Sales" },
+  { "month": "Mar", "value": 180, "quarter": "q1", "category": "Sales" },
+  { "month": "Apr", "value": 200, "quarter": "q2", "category": "Sales" },
+  { "month": "May", "value": 220, "quarter": "q2", "category": "Sales" },
+  { "month": "Jun", "value": 240, "quarter": "q2", "category": "Sales" },
+  { "month": "Jul", "value": 260, "quarter": "q3", "category": "Sales" },
+  { "month": "Aug", "value": 280, "quarter": "q3", "category": "Sales" },
+  { "month": "Sep", "value": 300, "quarter": "q3", "category": "Sales" }
+]
+

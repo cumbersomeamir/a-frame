@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Training Simulator - VR Lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/aframe@1.5.0/dist/aframe-master.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/aframe-extras@6.1.1/dist/aframe-extras.min.js"></script>
+  <style>
+    body { margin: 0; }
+    #back-btn {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      padding: 10px 20px;
+      background: rgba(0,0,0,0.7);
+      color: white;
+      border: 2px solid white;
+      border-radius: 5px;
+      cursor: pointer;
+      z-index: 1000;
+      font-size: 16px;
+    }
+    #back-btn:hover { background: rgba(255,255,255,0.2); }
+  </style>
+</head>
+<body>
+  <a href="index.html" id="back-btn">← Back to Hub</a>
+
+  <a-scene 
+    vr-mode-ui="enabled: true"
+    renderer="colorManagement: true; physicallyCorrectLights: true"
+    background="color: #1a1a2e"
+    stats
+  >
+    <!-- Lighting -->
+    <a-light type="ambient" color="#404040" intensity="0.5"></a-light>
+    <a-light type="directional" position="5 10 5" intensity="0.8" cast-shadow="true"></a-light>
+
+    <!-- Camera -->
+    <a-camera 
+      id="camera"
+      position="0 1.6 5"
+      wasd-controls="enabled: true"
+      look-controls="enabled: true"
+    >
+      <a-cursor 
+        raycaster="objects: .clickable, .target-item"
+        geometry="primitive: ring; radiusInner: 0.01; radiusOuter: 0.02"
+        material="color: #f39c12; shader: flat"
+      ></a-cursor>
+    </a-camera>
+
+    <!-- Ground -->
+    <a-plane 
+      position="0 0 0" 
+      rotation="-90 0 0" 
+      width="30" 
+      height="30" 
+      color="#2a2a3e"
+      shadow="receive: true"
+    ></a-plane>
+
+    <!-- Scoreboard -->
+    <a-entity id="scoreboard" position="0 3 -4" look-at="[camera]">
+      <a-box 
+        geometry="primitive: box; width: 3; height: 1.5; depth: 0.1"
+        material="color: #000000; opacity: 0.8; transparent: true"
+      ></a-box>
+      <a-text 
+        id="timer-text"
+        value="Time: 0.0s"
+        position="0 0.4 0.05"
+        align="center"
+        color="#ffffff"
+        scale="0.6 0.6 0.6"
+      ></a-text>
+      <a-text 
+        id="score-text"
+        value="Score: 0/5"
+        position="0 0 0.05"
+        align="center"
+        color="#ffffff"
+        scale="0.6 0.6 0.6"
+      ></a-text>
+      <a-text 
+        id="best-time-text"
+        value="Best: --"
+        position="0 -0.4 0.05"
+        align="center"
+        color="#2ecc71"
+        scale="0.5 0.5 0.5"
+      ></a-text>
+    </a-entity>
+
+    <!-- Start button -->
+    <a-entity 
+      id="start-btn"
+      class="clickable"
+      ui-button="label: Start Challenge; color: #2ecc71; width: 2; height: 0.5"
+      position="0 2 -3"
+      look-at="[camera]"
+    ></a-entity>
+
+    <!-- Target items container -->
+    <a-entity id="targets-container"></a-entity>
+
+    <!-- Arrow indicators -->
+    <a-entity id="arrows-container"></a-entity>
+
+    <!-- Success/Fail feedback -->
+    <a-entity 
+      id="feedback"
+      text="value: ; align: center; color: #ffffff; width: 20"
+      position="0 2 0"
+      visible="false"
+      look-at="[camera]"
+    ></a-entity>
+  </a-scene>
+
+  <script type="module">
+    import '/src/components/ui-button.js';
+
+    let gameState = 'waiting'; // waiting, playing, finished
+    let startTime = 0;
+    let score = 0;
+    let currentTarget = 0;
+    let targets = [];
+    let timerInterval = null;
+    const targetOrder = [0, 1, 2, 3, 4];
+
+    function getBestTime() {
+      return parseFloat(localStorage.getItem('training-best-time')) || Infinity;
+    }
+
+    function setBestTime(time) {
+      localStorage.setItem('training-best-time', time.toString());
+    }
+
+    function createTargets() {
+      const container = document.querySelector('#targets-container');
+      container.innerHTML = '';
+      targets = [];
+      
+      const positions = [
+        { x: -3, y: 1.5, z: 0 },
+        { x: 3, y: 1.5, z: 0 },
+        { x: 0, y: 1.5, z: -3 },
+        { x: -2, y: 2.5, z: 2 },
+        { x: 2, y: 2.5, z: 2 }
+      ];
+      
+      positions.forEach((pos, index) => {
+        const target = document.createElement('a-sphere');
+        target.setAttribute('class', 'target-item clickable');
+        target.setAttribute('position', `${pos.x} ${pos.y} ${pos.z}`);
+        target.setAttribute('radius', '0.3');
+        target.setAttribute('material', 'color: #3498db');
+        target.setAttribute('shadow', 'cast: true; receive: true');
+        target.setAttribute('data-index', index);
+        
+        // Number label
+        const label = document.createElement('a-text');
+        label.setAttribute('value', (index + 1).toString());
+        label.setAttribute('position', `${pos.x} ${pos.y + 0.5} ${pos.z}`);
+        label.setAttribute('align', 'center');
+        label.setAttribute('color', '#ffffff');
+        label.setAttribute('scale', '0.5 0.5 0.5');
+        
+        target.addEventListener('click', () => {
+          handleTargetClick(index);
+        });
+        
+        container.appendChild(target);
+        container.appendChild(label);
+        targets.push(target);
+      });
+      
+      updateArrows();
+    }
+
+    function updateArrows() {
+      const arrowsContainer = document.querySelector('#arrows-container');
+      arrowsContainer.innerHTML = '';
+      
+      if (gameState !== 'playing') return;
+      
+      const targetIndex = targetOrder[currentTarget];
+      if (targets[targetIndex]) {
+        const targetPos = targets[targetIndex].object3D.position;
+        const arrow = document.createElement('a-cone');
+        arrow.setAttribute('position', `${targetPos.x} ${targetPos.y + 1} ${targetPos.z}`);
+        arrow.setAttribute('geometry', 'radiusBottom: 0.2; radiusTop: 0; height: 0.8');
+        arrow.setAttribute('material', 'color: #f39c12');
+        arrow.setAttribute('rotation', '0 0 0');
+        arrow.setAttribute('animation', 'property: position; to: ' + 
+          `${targetPos.x} ${targetPos.y + 1.5} ${targetPos.z}; ` +
+          'loop: true; dur: 1000; dir: alternate');
+        arrowsContainer.appendChild(arrow);
+      }
+    }
+
+    function handleTargetClick(index) {
+      if (gameState !== 'playing') return;
+      
+      const expectedIndex = targetOrder[currentTarget];
+      
+      if (index === expectedIndex) {
+        // Correct!
+        score++;
+        currentTarget++;
+        
+        // Visual feedback
+        targets[index].setAttribute('material', 'color: #2ecc71');
+        targets[index].setAttribute('animation', {
+          property: 'scale',
+          from: '1 1 1',
+          to: '1.5 1.5 1.5',
+          dur: 300,
+          easing: 'easeOutQuad'
+        });
+        
+        setTimeout(() => {
+          targets[index].setAttribute('animation', {
+            property: 'scale',
+            from: '1.5 1.5 1.5',
+            to: '1 1 1',
+            dur: 300
+          });
+        }, 300);
+        
+        updateArrows();
+        updateScoreboard();
+        
+        if (currentTarget >= targetOrder.length) {
+          finishGame(true);
+        }
+      } else {
+        // Wrong!
+        showFeedback('Wrong! Try again.', '#e74c3c');
+        targets[index].setAttribute('material', 'color: #e74c3c');
+        setTimeout(() => {
+          if (targets[index]) {
+            targets[index].setAttribute('material', 'color: #3498db');
+          }
+        }, 500);
+      }
+    }
+
+    function startGame() {
+      gameState = 'playing';
+      startTime = Date.now();
+      score = 0;
+      currentTarget = 0;
+      
+      createTargets();
+      updateScoreboard();
+      
+      // Hide start button
+      document.querySelector('#start-btn').setAttribute('visible', false);
+      
+      // Start timer
+      timerInterval = setInterval(() => {
+        updateScoreboard();
+      }, 100);
+    }
+
+    function finishGame(success) {
+      gameState = 'finished';
+      const elapsed = (Date.now() - startTime) / 1000;
+      
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      
+      if (success) {
+        const bestTime = getBestTime();
+        if (elapsed < bestTime) {
+          setBestTime(elapsed);
+          showFeedback(`Success! New Record: ${elapsed.toFixed(2)}s`, '#2ecc71');
+        } else {
+          showFeedback(`Success! Time: ${elapsed.toFixed(2)}s`, '#2ecc71');
+        }
+        
+        // Confetti effect
+        targets.forEach(target => {
+          target.setAttribute('animation', {
+            property: 'rotation',
+            to: '0 360 0',
+            dur: 1000,
+            loop: true
+          });
+        });
+      } else {
+        showFeedback('Challenge Failed!', '#e74c3c');
+      }
+      
+      setTimeout(() => {
+        document.querySelector('#start-btn').setAttribute('visible', true);
+        document.querySelector('#start-btn').setAttribute('ui-button', 'label', 'Restart');
+        updateScoreboard();
+      }, 3000);
+    }
+
+    function showFeedback(text, color) {
+      const feedback = document.querySelector('#feedback');
+      feedback.setAttribute('text', `value: ${text}; color: ${color}`);
+      feedback.setAttribute('visible', true);
+      feedback.setAttribute('animation', {
+        property: 'scale',
+        from: '0 0 0',
+        to: '1 1 1',
+        dur: 300
+      });
+      
+      setTimeout(() => {
+        feedback.setAttribute('animation', {
+          property: 'scale',
+          from: '1 1 1',
+          to: '0 0 0',
+          dur: 300
+        });
+        setTimeout(() => {
+          feedback.setAttribute('visible', false);
+        }, 300);
+      }, 2000);
+    }
+
+    function updateScoreboard() {
+      const timerText = document.querySelector('#timer-text');
+      const scoreText = document.querySelector('#score-text');
+      const bestTimeText = document.querySelector('#best-time-text');
+      
+      if (gameState === 'playing') {
+        const elapsed = (Date.now() - startTime) / 1000;
+        timerText.setAttribute('text', 'value', `Time: ${elapsed.toFixed(1)}s`);
+      }
+      
+      scoreText.setAttribute('text', 'value', `Score: ${score}/${targetOrder.length}`);
+      
+      const bestTime = getBestTime();
+      if (bestTime === Infinity) {
+        bestTimeText.setAttribute('text', 'value', 'Best: --');
+      } else {
+        bestTimeText.setAttribute('text', 'value', `Best: ${bestTime.toFixed(2)}s`);
+      }
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      updateScoreboard();
+      
+      document.querySelector('#start-btn').addEventListener('button-clicked', () => {
+        startGame();
+      });
+    });
+  </script>
+</body>
+</html>
+

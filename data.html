@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Sculpture - VR Lab</title>
+  <script src="https://cdn.jsdelivr.net/npm/aframe@1.5.0/dist/aframe-master.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/aframe-extras@6.1.1/dist/aframe-extras.min.js"></script>
+  <style>
+    body { margin: 0; }
+    #back-btn {
+      position: absolute;
+      top: 20px;
+      left: 20px;
+      padding: 10px 20px;
+      background: rgba(0,0,0,0.7);
+      color: white;
+      border: 2px solid white;
+      border-radius: 5px;
+      cursor: pointer;
+      z-index: 1000;
+      font-size: 16px;
+    }
+    #back-btn:hover { background: rgba(255,255,255,0.2); }
+  </style>
+</head>
+<body>
+  <a href="index.html" id="back-btn">← Back to Hub</a>
+
+  <a-scene 
+    vr-mode-ui="enabled: true"
+    renderer="colorManagement: true; physicallyCorrectLights: true"
+    background="color: #1a1a2e"
+    stats
+  >
+    <!-- Lighting -->
+    <a-light type="ambient" color="#404040" intensity="0.4"></a-light>
+    <a-light type="directional" position="5 10 5" intensity="0.8" cast-shadow="true"></a-light>
+    <a-light type="point" position="0 5 5" intensity="0.5" color="#3498db"></a-light>
+
+    <!-- Camera -->
+    <a-camera 
+      id="camera"
+      position="0 1.6 5"
+      wasd-controls="enabled: true"
+      look-controls="enabled: true"
+    >
+      <a-cursor 
+        raycaster="objects: .clickable, .data-bar"
+        geometry="primitive: ring; radiusInner: 0.01; radiusOuter: 0.02"
+        material="color: #3498db; shader: flat"
+      ></a-cursor>
+    </a-camera>
+
+    <!-- Ground -->
+    <a-plane 
+      position="0 0 0" 
+      rotation="-90 0 0" 
+      width="30" 
+      height="30" 
+      color="#2a2a3e"
+      shadow="receive: true"
+    ></a-plane>
+
+    <!-- Data visualization container -->
+    <a-entity id="data-viz"></a-entity>
+
+    <!-- Filter buttons -->
+    <a-entity id="filters" position="0 3 -4">
+      <a-entity 
+        class="clickable filter-btn"
+        ui-button="label: All; color: #3498db; width: 1; height: 0.3"
+        position="-2 0 0"
+        data-filter="all"
+        look-at="[camera]"
+      ></a-entity>
+      <a-entity 
+        class="clickable filter-btn"
+        ui-button="label: Q1; color: #2ecc71; width: 1; height: 0.3"
+        position="-0.5 0 0"
+        data-filter="q1"
+        look-at="[camera]"
+      ></a-entity>
+      <a-entity 
+        class="clickable filter-btn"
+        ui-button="label: Q2; color: #f39c12; width: 1; height: 0.3"
+        position="0.5 0 0"
+        data-filter="q2"
+        look-at="[camera]"
+      ></a-entity>
+      <a-entity 
+        class="clickable filter-btn"
+        ui-button="label: Q3; color: #e74c3c; width: 1; height: 0.3"
+        position="2 0 0"
+        data-filter="q3"
+        look-at="[camera]"
+      ></a-entity>
+    </a-entity>
+
+    <!-- Tooltip panel -->
+    <a-entity 
+      id="tooltip-panel"
+      geometry="primitive: plane; width: 1.5; height: 0.8"
+      material="color: #000000; opacity: 0.9; transparent: true"
+      text="value: Hover over a bar; align: center; color: #ffffff; width: 10"
+      visible="false"
+      position="0 2.5 0"
+      look-at="[camera]"
+    ></a-entity>
+  </a-scene>
+
+  <script type="module">
+    import '/src/components/tooltip-component.js';
+    import '/src/components/ui-button.js';
+
+    let data = [];
+    let currentFilter = 'all';
+
+    async function loadData() {
+      try {
+        const response = await fetch('/data/sample.json');
+        data = await response.json();
+        renderData();
+      } catch (error) {
+        console.error('Error loading data:', error);
+        // Fallback sample data
+        data = [
+          { month: 'Jan', value: 120, quarter: 'q1', category: 'Sales' },
+          { month: 'Feb', value: 150, quarter: 'q1', category: 'Sales' },
+          { month: 'Mar', value: 180, quarter: 'q1', category: 'Sales' },
+          { month: 'Apr', value: 200, quarter: 'q2', category: 'Sales' },
+          { month: 'May', value: 220, quarter: 'q2', category: 'Sales' },
+          { month: 'Jun', value: 240, quarter: 'q2', category: 'Sales' },
+          { month: 'Jul', value: 260, quarter: 'q3', category: 'Sales' },
+          { month: 'Aug', value: 280, quarter: 'q3', category: 'Sales' },
+          { month: 'Sep', value: 300, quarter: 'q3', category: 'Sales' },
+        ];
+        renderData();
+      }
+    }
+
+    function renderData() {
+      const container = document.querySelector('#data-viz');
+      container.innerHTML = '';
+      
+      const filtered = currentFilter === 'all' 
+        ? data 
+        : data.filter(d => d.quarter === currentFilter);
+      
+      const maxValue = Math.max(...data.map(d => d.value));
+      const barWidth = 0.4;
+      const spacing = 1;
+      const startX = -(filtered.length - 1) * spacing / 2;
+      
+      filtered.forEach((item, index) => {
+        const height = (item.value / maxValue) * 3;
+        const x = startX + index * spacing;
+        
+        // Bar
+        const bar = document.createElement('a-box');
+        bar.setAttribute('class', 'data-bar');
+        bar.setAttribute('position', `${x} ${height/2} 0`);
+        bar.setAttribute('width', barWidth);
+        bar.setAttribute('height', height);
+        bar.setAttribute('depth', barWidth);
+        
+        // Color based on quarter
+        const colors = { q1: '#2ecc71', q2: '#f39c12', q3: '#e74c3c' };
+        bar.setAttribute('material', `color: ${colors[item.quarter] || '#3498db'}`);
+        bar.setAttribute('shadow', 'cast: true; receive: false');
+        bar.setAttribute('data-value', item.value);
+        bar.setAttribute('data-month', item.month);
+        bar.setAttribute('data-quarter', item.quarter);
+        
+        // Label
+        const label = document.createElement('a-text');
+        label.setAttribute('value', item.month);
+        label.setAttribute('position', `${x} -0.3 0`);
+        label.setAttribute('align', 'center');
+        label.setAttribute('color', '#ffffff');
+        label.setAttribute('scale', '0.5 0.5 0.5');
+        
+        // Tooltip
+        bar.setAttribute('tooltip', `text: ${item.month}: ${item.value} units`);
+        
+        // Hover effects
+        bar.addEventListener('mouseenter', () => {
+          bar.setAttribute('material', 'emissive', '#ffffff');
+          bar.setAttribute('material', 'emissiveIntensity', 0.5);
+          
+          const tooltip = document.querySelector('#tooltip-panel');
+          if (tooltip) {
+            tooltip.setAttribute('text', 'value', `${item.month}\nValue: ${item.value}\nQuarter: ${item.quarter.toUpperCase()}`);
+            tooltip.setAttribute('visible', true);
+          }
+        });
+        
+        bar.addEventListener('mouseleave', () => {
+          bar.setAttribute('material', 'emissive', '#000000');
+          bar.setAttribute('material', 'emissiveIntensity', 0);
+          
+          const tooltip = document.querySelector('#tooltip-panel');
+          if (tooltip) {
+            tooltip.setAttribute('visible', false);
+          }
+        });
+        
+        container.appendChild(bar);
+        container.appendChild(label);
+      });
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      
+      // Filter buttons
+      const filterBtns = document.querySelectorAll('.filter-btn');
+      filterBtns.forEach(btn => {
+        btn.addEventListener('button-clicked', () => {
+          currentFilter = btn.getAttribute('data-filter');
+          renderData();
+          
+          // Update button states
+          filterBtns.forEach(b => {
+            const color = b === btn ? '#ffffff' : b.getAttribute('ui-button').color;
+            b.setAttribute('ui-button', 'color', color);
+          });
+        });
+      });
+    });
+  </script>
+</body>
+</html>
+
